@@ -1,0 +1,1605 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unpaid scratch — Role-Secured Plan & Quote Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0b1220;
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+
+    .glass-panel {
+      background: rgba(17, 27, 45, 0.96);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.24);
+    }
+
+    .glass-card {
+      background: rgba(20, 31, 50, 0.92);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    .neon-border-cyan {
+      border-color: rgba(34, 211, 238, 0.55);
+      box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.25), 0 12px 30px rgba(6, 182, 212, 0.14);
+    }
+
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.6);
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.6);
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.85);
+    }
+
+    @keyframes toastIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .toast-anim {
+      animation: toastIn 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="text-slate-100 antialiased selection:bg-cyan-500/30 selection:text-cyan-100">
+
+  <!-- ==================== AUTH GATEWAY (SIGN IN / SIGN UP) ==================== -->
+  <div id="authGateway" class="min-h-screen flex items-center justify-center px-4 py-10">
+    <div class="w-full max-w-md glass-panel rounded-2xl p-6 sm:p-8 space-y-5 relative overflow-hidden">
+      <div class="absolute -top-24 -right-24 w-60 h-60 rounded-full bg-cyan-500/10 blur-3xl pointer-events-none"></div>
+      <div class="absolute -bottom-24 -left-24 w-60 h-60 rounded-full bg-indigo-500/15 blur-3xl pointer-events-none"></div>
+
+      <div class="relative text-center pb-1">
+        <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight text-white">Unpaid scratch</h1>
+      </div>
+
+      <!-- Mode Switcher: Sign In vs Sign Up (Agent / Agent Only) -->
+      <div class="grid grid-cols-2 p-1 rounded-2xl bg-slate-950/90 border border-slate-800 relative">
+        <button
+          id="tabSignIn"
+          type="button"
+          onclick="switchAuthTab('signin')"
+          class="py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer bg-gradient-to-r from-cyan-500/20 to-indigo-500/25 text-white border border-cyan-400/40"
+        >
+          Sign In
+        </button>
+        <button
+          id="tabSignUp"
+          type="button"
+          onclick="switchAuthTab('signup')"
+          class="py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer text-slate-400 hover:text-white border border-transparent"
+        >
+          Sign Up (Agent)
+        </button>
+      </div>
+
+      <!-- Auth Error / Info Alert -->
+      <div id="authAlert" class="hidden rounded-xl px-4 py-3 text-xs sm:text-sm font-medium border"></div>
+
+      <!-- SIGN IN FORM (Strictly User ID + Password, NO one-click Admin demo) -->
+      <form id="signInForm" onsubmit="handleSignIn(event)" class="space-y-4 relative">
+        <div>
+          <label for="loginUserId" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+            User ID
+          </label>
+          <input
+            id="loginUserId"
+            type="text"
+            required
+            autocomplete="username"
+            placeholder="Enter your assigned User ID"
+            class="w-full px-4 py-3 rounded-xl bg-slate-950/80 border border-slate-700/80 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20"
+          />
+        </div>
+
+        <div>
+          <label for="loginPassword" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+            Password
+          </label>
+          <div class="relative">
+            <input
+              id="loginPassword"
+              type="password"
+              required
+              autocomplete="current-password"
+              placeholder="Enter your password"
+              class="w-full px-4 py-3 pr-12 rounded-xl bg-slate-950/80 border border-slate-700/80 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20"
+            />
+            <button
+              type="button"
+              onclick="togglePasswordVisibility('loginPassword', this)"
+              class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-400 hover:text-cyan-300 cursor-pointer"
+            >
+              SHOW
+            </button>
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          class="w-full py-3.5 px-5 rounded-xl text-sm font-bold text-slate-950 bg-gradient-to-r from-cyan-400 to-indigo-400 hover:from-cyan-300 hover:to-indigo-300 shadow-lg shadow-cyan-500/20 transition cursor-pointer"
+        >
+          Sign in
+        </button>
+
+      </form>
+
+      <!-- SIGN UP FORM (ONLY Agent & Agent self-registration; NO Admin option) -->
+      <form id="signUpForm" onsubmit="handleSignUp(event)" class="hidden space-y-4 relative">
+        <div class="rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-xs text-slate-300">
+          Create an Agent account. Admin accounts are created by an existing Admin.
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="signupName" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+              Full Name
+            </label>
+            <input
+              id="signupName"
+              type="text"
+              required
+              placeholder="e.g., Rohan Verma"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700/80 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
+            />
+          </div>
+
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="signupUserId" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+              Desired User ID
+            </label>
+            <input
+              id="signupUserId"
+              type="text"
+              required
+              placeholder="e.g., rohan.tl"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700/80 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
+            />
+          </div>
+
+          <div>
+            <label for="signupPassword" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+              Password (min 6 chars)
+            </label>
+            <input
+              id="signupPassword"
+              type="password"
+              required
+              minlength="6"
+              placeholder="Create strong password"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700/80 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
+            />
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          class="w-full py-3.5 px-5 rounded-xl text-sm font-bold text-slate-950 bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 shadow-lg shadow-emerald-500/20 transition cursor-pointer"
+        >
+          Create Agent Account
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== AUTHENTICATED WORKSPACE ==================== -->
+  <div id="appWorkspace" class="hidden min-h-screen flex flex-col">
+    <!-- Top Bar -->
+    <header class="sticky top-0 z-30 glass-panel border-x-0 border-t-0">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 via-indigo-500 to-emerald-400 flex items-center justify-center text-slate-950 font-black text-lg shadow-md shadow-cyan-500/20">
+            U
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-lg font-extrabold tracking-tight text-white">Unpaid scratch</span>
+              <span id="headerRoleBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold border"></span>
+            </div>
+            
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <!-- Workspace Navigation Tabs -->
+          <nav class="inline-flex p-1 rounded-xl bg-slate-950/80 border border-slate-800">
+            <button
+              id="navQuoteDesk"
+              type="button"
+              onclick="switchWorkspaceTab('quote')"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer bg-cyan-500/20 text-cyan-200 border border-cyan-400/30"
+            >
+              Quote Desk
+            </button>
+            <button
+              id="navAdminPlans"
+              type="button"
+              onclick="switchWorkspaceTab('plans')"
+              class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-400 hover:text-white border border-transparent"
+            >
+              Plan Builder
+            </button>
+            <button id="navFollowups" type="button" onclick="switchWorkspaceTab('followups')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-400 hover:text-white border border-transparent">Follow-ups</button>
+            <button id="navLicenseDashboard" type="button" onclick="switchWorkspaceTab('licenses')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-400 hover:text-white border border-transparent">License Dashboard</button>
+            <button id="navCodeReports" type="button" onclick="switchWorkspaceTab('reports')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-400 hover:text-white border border-transparent">Code Reports</button>
+            <button
+              id="navAdminUsers"
+              type="button"
+              onclick="switchWorkspaceTab('users')"
+              class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-400 hover:text-white border border-transparent"
+            >
+              Credentials
+            </button>
+
+          </nav>
+
+          <!-- Signed-in user chip -->
+          <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950/70 border border-slate-800 text-xs">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="signedInUserName" class="font-semibold text-white"></span>
+            <span id="signedInUserId" class="font-mono text-slate-400 hidden sm:inline"></span>
+          </div>
+
+          <button
+            type="button"
+            onclick="handleSignOut()"
+            class="px-3.5 py-2 rounded-xl text-xs font-bold text-rose-200 bg-rose-950/60 hover:bg-rose-900/70 border border-rose-500/30 transition cursor-pointer"
+          >
+            Sign Out
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+      <!-- ==================== TAB 1: QUOTE DESK (ALL ROLES) ==================== -->
+      <div id="tabContentQuote" class="space-y-6">
+        <!-- Plan Catalog -->
+        <section class="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-bold text-white">Active Vyapar Plans Catalog</h2>
+              <p class="text-xs sm:text-sm text-slate-400">
+                Shared across all sessions. Discount limits are enforced per plan and role.
+              </p>
+            </div>
+            <span id="catalogCountPill" class="px-3 py-1 rounded-full text-xs font-mono bg-slate-900 border border-slate-700 text-cyan-300 self-start sm:self-auto"></span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <input id="catalogSearch" type="search" placeholder="Search plan name..." oninput="renderCatalog()" class="w-full px-3 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white" />
+            <select id="catalogCategoryFilter" onchange="renderCatalog()" class="w-full px-3 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white"><option value="">All categories</option><option value="Single Plan">Single Plan</option><option value="Combo">Combo</option></select>
+            <select id="catalogCycleFilter" onchange="renderCatalog()" class="w-full px-3 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white"><option value="">All validity</option><option value="1-Year">1-Year</option><option value="3-Year">3-Year</option></select>
+          </div>
+          <div id="planCatalogGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        </section>
+
+        <!-- Split Workspace: Customer + Discount + Payment Link vs WhatsApp Message -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Left (7 cols) -->
+          <div class="lg:col-span-7 glass-panel rounded-2xl p-5 sm:p-6 space-y-5">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3.5">
+              <div>
+                <h2 class="text-lg font-bold text-white">Customer &amp; Quote Builder</h2>
+                <p class="text-xs text-slate-400">Configure client details, discount authority &amp; payment link</p>
+              </div>
+              <button
+                type="button"
+                onclick="clearQuoteInputs()"
+                class="text-xs font-semibold text-slate-400 hover:text-white px-2.5 py-1.5 rounded-lg hover:bg-slate-800/70 transition cursor-pointer"
+              >
+                Reset Fields
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="customerName" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Customer Name</label>
+                <input id="customerName" type="text" placeholder="e.g., Rajesh Sharma" oninput="syncQuoteUI()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400" />
+              </div>
+              <div>
+                <label for="businessName" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Business Name</label>
+                <input id="businessName" type="text" placeholder="e.g., Sharma Traders" oninput="syncQuoteUI()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400" />
+              </div>
+              <div>
+                <label for="customerRegisteredPhone" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Customer Registered Number *</label>
+                <input id="customerRegisteredPhone" type="tel" required inputmode="numeric" maxlength="15" placeholder="Number registered with Vyapar" oninput="syncQuoteUI()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400" />
+              </div>
+              <div>
+                <label for="customerPhone" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">WhatsApp Number *</label>
+                <input id="customerPhone" type="tel" required inputmode="numeric" maxlength="15" placeholder="Number to receive the quote" oninput="syncQuoteUI()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400" />
+              </div>
+              <div>
+                <label for="quoteNotes" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Deal Note (Optional)</label>
+                <input id="quoteNotes" type="text" placeholder="e.g., Includes GST onboarding" oninput="syncQuoteUI()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400" />
+              </div>
+            </div>
+
+            <!-- Discount Control Panel (Agent & Agent Only) -->
+            <div class="rounded-2xl bg-slate-950/75 border border-slate-800 p-4 sm:p-5 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-bold text-white">Discount Control</span>
+                  <span id="discountRoleTag" class="px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold"></span>
+                </div>
+                <span id="discountCapLabel" class="text-xs font-mono text-cyan-300"></span>
+              </div>
+
+              <div id="adminDiscountLockBox" class="hidden rounded-xl bg-cyan-950/40 border border-cyan-500/30 p-3 text-xs text-cyan-200">Admin discount access is enabled for quote preparation.</div>
+
+              <div id="discountControlsArea" class="space-y-3">
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" data-preset="0" onclick="applyDiscountPreset(0)" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer">0%</button>
+                  <button type="button" data-preset="5" onclick="applyDiscountPreset(5)" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer">5%</button>
+                  <button type="button" data-preset="10" onclick="applyDiscountPreset(10)" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer">10%</button>
+                  <button type="button" data-preset="15" onclick="applyDiscountPreset(15)" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer">15%</button>
+                  <button type="button" data-preset="20" onclick="applyDiscountPreset(20)" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer">20%</button>
+                </div>
+
+                <div class="flex items-center gap-3">
+                  <input id="discountSlider" type="range" min="0" max="25" step="0.5" value="0" oninput="handleDiscountChange(this.value)" class="flex-1 accent-cyan-400 cursor-pointer" />
+                  <div class="flex items-center gap-1.5">
+                    <input id="discountInput" type="number" min="0" max="25" step="0.5" value="0" oninput="handleDiscountChange(this.value)" class="w-20 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-sm font-mono text-right text-white" />
+                    <span class="text-sm font-bold text-slate-400">%</span>
+                  </div>
+                </div>
+                <div class="flex flex-col sm:flex-row sm:items-center gap-2 pt-1">
+                  <button type="button" onclick="generateScratchCode()" class="px-4 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold">Generate Scratch Code</button>
+                  <div id="scratchCodeStatus" class="text-xs text-slate-400">Generate a code after setting the discount.</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Pricing Summary & Mapped Payment Link -->
+            <div class="rounded-2xl bg-gradient-to-br from-slate-950 to-indigo-950/60 border border-cyan-500/25 p-5 space-y-3.5">
+              <div class="flex justify-between text-sm text-slate-300">
+                <span>Selected Plan</span>
+                <span id="summaryPlan" class="font-semibold text-white">—</span>
+              </div>
+              <div class="flex justify-between text-sm text-slate-300">
+                <span>Original Price</span>
+                <span id="summaryOriginal" class="font-mono">₹0</span>
+              </div>
+              <div class="flex justify-between text-sm text-emerald-300">
+                <span id="summaryDiscountLabel">Discount (0%)</span>
+                <span id="summaryDiscountVal" class="font-mono">- ₹0</span>
+              </div>
+              <div id="scratchCodeSummary" class="hidden text-xs text-cyan-200 bg-cyan-950/50 border border-cyan-500/30 rounded-lg px-3 py-2"></div>
+              <div class="border-t border-slate-800 pt-3 flex items-baseline justify-between">
+                <span class="text-sm font-semibold text-slate-200">Final Payable</span>
+                <span id="summaryFinal" class="text-2xl font-extrabold font-mono text-cyan-300">₹0</span>
+              </div>
+
+              <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3 space-y-2">
+                <div class="flex items-center justify-between text-[11px] font-mono text-slate-400">
+                  <span>PAYMENT LINK (AGENT CAN EDIT)</span>
+                  <span id="summaryCycle" class="text-cyan-400"></span>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-2">
+                  <input id="mappedLinkInput" type="url" placeholder="Paste payment link created by backend team" oninput="handleManualPaymentLink(this.value)" class="flex-1 bg-slate-900 text-cyan-200 text-xs font-mono px-3 py-2 rounded-lg border border-slate-700 truncate" />
+                  <div class="flex gap-2">
+                    <button type="button" onclick="copyMappedLink()" class="px-3 py-2 rounded-lg text-xs font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 cursor-pointer">Copy</button>
+                    <a id="openMappedLink" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700">View payment details ↗</a>
+                    <button type="button" onclick="saveQuoteAndReset()" class="px-3 py-2 rounded-lg text-xs font-bold bg-emerald-400 hover:bg-emerald-300 text-slate-950">Save Quote</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right (5 cols): WhatsApp Quote Preview -->
+          <div class="lg:col-span-5 glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3.5">
+              <div>
+                <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                  WhatsApp Quote
+                </h2>
+                <p class="text-xs text-slate-400">Formatted message with payment link</p>
+              </div>
+              <button id="resyncMsgBtn" type="button" onclick="resyncMessage()" class="hidden text-xs font-semibold text-cyan-400 hover:text-cyan-300 cursor-pointer">
+                Auto-Sync
+              </button>
+            </div>
+
+            <div class="rounded-2xl bg-[#0b141a] border border-slate-800 p-3.5">
+              <div class="rounded-2xl rounded-tl-xs bg-[#005c4b] text-emerald-50 p-3.5 shadow-md">
+                <textarea
+                  id="whatsappMessage"
+                  rows="16"
+                  oninput="markCustomMessage()"
+                  class="w-full bg-transparent text-[13px] leading-relaxed font-normal text-emerald-50 focus:outline-none resize-y custom-scrollbar"
+                ></textarea>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onclick="copyWhatsAppMessage()"
+                class="py-3 px-4 rounded-xl text-sm font-bold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition cursor-pointer"
+              >
+                Copy Message
+              </button>
+              <a
+                id="whatsappSendLink"
+                href="https://wa.me/"
+                target="_blank"
+                rel="noopener noreferrer"
+                onclick="return saveQuoteBeforeWhatsApp()"
+                class="py-3 px-4 rounded-xl text-sm font-bold text-slate-950 bg-emerald-400 hover:bg-emerald-300 transition flex items-center justify-center gap-2"
+              >
+                Send on WhatsApp ↗
+              </a>
+            </div>
+
+            <button
+              type="button"
+              onclick="recordQuoteHistory(true)"
+              class="w-full py-2.5 px-4 rounded-xl text-xs font-semibold text-cyan-200 bg-cyan-950/60 hover:bg-cyan-900/60 border border-cyan-500/30 transition cursor-pointer"
+            >
+              Save Snapshot to Quotes History
+            </button>
+          </div>
+        </div>
+
+        <!-- Shared Quotes History -->
+        <section class="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-white">Recent Quotes History</h2>
+              <p class="text-xs text-slate-400">Shared log of generated quotes and applied discounts</p>
+            </div>
+            <span id="quotesCountBadge" class="text-xs font-mono text-slate-400">0 quotes</span>
+          </div>
+          <div id="quotesHistoryList" class="space-y-2.5 max-h-72 overflow-y-auto custom-scrollbar"></div>
+        </section>
+      </div>
+
+      <!-- ==================== TAB 2: ADMIN PLAN BUILDER ==================== -->
+      <section id="tabContentPlans" class="hidden space-y-6">
+        <div class="glass-panel rounded-2xl p-5 sm:p-6 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
+            <div>
+              <h2 id="planFormTitle" class="text-lg font-bold text-white">Add Manual Plan (Shared Catalog)</h2>
+              <p class="text-xs text-slate-400">Changes sync immediately to localStorage for all Agents &amp; Admins.</p>
+            </div>
+            <button type="button" onclick="resetDefaultPlans()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer">
+              Reset Default Plans
+            </button>
+          </div>
+
+          <form id="adminPlanForm" onsubmit="saveManualPlan(event)" class="space-y-4">
+            <input type="hidden" id="editPlanId" />
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div class="md:col-span-2">
+                <label class="block text-xs font-semibold uppercase text-slate-400 mb-1.5">Plan Name *</label>
+                <input id="planName" type="text" required placeholder="e.g., Vyapar Diamond Annual" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold uppercase text-slate-400 mb-1.5">Category *</label>
+                <select id="planCategory" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white"><option value="Single Plan">Single Plan</option><option value="Combo">Combo</option></select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold uppercase text-slate-400 mb-1.5">Taxable Value (₹) *</label>
+                <input id="planPrice" type="number" min="1" step="0.01" required placeholder="4999" oninput="updatePlanPricingPreview()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold uppercase text-slate-400 mb-1.5">Billing Cycle *</label>
+                <select id="planCycle" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white">
+                  <option value="1-Year">1-Year</option>
+                  <option value="3-Year">3-Year</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-semibold uppercase text-slate-400 mb-1.5">GST Rate</label>
+                <select id="planGstRate" onchange="updatePlanPricingPreview()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white">
+                  <option value="0">GST 0%</option><option value="5">GST 5%</option><option value="12">GST 12%</option><option value="18" selected>GST 18%</option><option value="28">GST 28%</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold uppercase text-slate-400 mb-1.5">Plan Discount Type</label>
+                <select id="planDiscountType" onchange="updatePlanPricingPreview()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white">
+                  <option value="percent">Percentage (%)</option><option value="amount">Amount (₹)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold uppercase text-slate-400 mb-1.5">Plan Discount</label>
+                <input id="planDiscountValue" type="number" min="0" step="0.01" value="0" oninput="updatePlanPricingPreview()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white" />
+              </div>
+            </div>
+            <div id="planPricingPreview" class="rounded-xl bg-slate-950/70 border border-slate-800 p-3 text-xs text-slate-300">Enter taxable value to calculate GST and final plan amount.</div>
+
+
+            <div class="flex items-center justify-between pt-2">
+              <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-300 cursor-pointer">
+                <input id="planActive" type="checkbox" checked class="rounded accent-cyan-400" />
+                <span>Plan Active (Visible in Quote Desk)</span>
+              </label>
+
+              <div class="flex gap-2">
+                <button id="cancelPlanEditBtn" type="button" onclick="cancelPlanEdit()" class="hidden px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 cursor-pointer">Cancel</button>
+                <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-bold text-slate-950 bg-cyan-400 hover:bg-cyan-300 cursor-pointer">Save Plan</button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div id="adminPlansTable" class="glass-panel rounded-2xl p-5 sm:p-6 overflow-x-auto"></div>
+      </section>
+
+      <!-- ==================== TAB 3: ADMIN CREDENTIALS DIRECTORY ==================== -->
+      <section id="tabContentUsers" class="hidden space-y-6">
+        <div class="glass-panel rounded-2xl p-5 sm:p-6 space-y-5">
+          <div class="border-b border-slate-800 pb-4">
+            <h2 class="text-lg font-bold text-white">Agent &amp; Admin Credentials Directory</h2>
+            <p class="text-xs text-slate-400">Create, edit, enable/disable, or reset passwords for Agents and Admins.</p>
+          </div>
+
+          <form id="adminUserForm" onsubmit="saveCredentialUser(event)" class="grid grid-cols-1 md:grid-cols-5 gap-3">
+            <input type="hidden" id="editUserId" />
+            <input id="credName" type="text" required placeholder="Full Name" class="px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white" />
+            <input id="credUserId" type="text" required placeholder="User ID (e.g., tl.rahul)" class="px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white" />
+            <input id="credPassword" type="text" required placeholder="Password" class="px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white font-mono" />
+            <select id="credRole" class="px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-sm text-white">
+              <option value="Agent">Agent</option>
+              <option value="Admin">Admin</option>
+            </select>
+            <div class="flex gap-2">
+              <button type="submit" class="flex-1 px-4 py-2.5 rounded-xl text-xs font-bold text-slate-950 bg-emerald-400 hover:bg-emerald-300 cursor-pointer">Save User</button>
+              <button id="cancelUserEditBtn" type="button" onclick="cancelUserEdit()" class="hidden px-3 py-2.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 cursor-pointer">✕</button>
+            </div>
+          </form>
+
+          <div id="credentialsTableWrap" class="overflow-x-auto"></div>
+        </div>
+      </section>
+
+      <!-- FOLLOW-UP DASHBOARD -->
+      <section id="tabContentFollowups" class="hidden space-y-5">
+        <div class="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+          <div class="flex items-center justify-between gap-3 flex-wrap">
+            <div><h2 class="text-lg font-bold text-white">Lead Follow-up Dashboard</h2><p class="text-xs text-slate-400">Agents see only their own leads. Admins can view and assign follow-up reminders.</p></div>
+            <span id="followupSummary" class="text-xs text-cyan-300 font-mono"></span>
+          </div>
+          <div id="agentNotifications" class="space-y-2"></div>
+          <div id="followupTable" class="overflow-x-auto"></div>
+        </div>
+      </section>
+
+      <!-- LICENSE SOLD DASHBOARD -->
+      <section id="tabContentLicenses" class="hidden space-y-5">
+        <div class="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+          <div class="flex items-center justify-between gap-3 flex-wrap">
+            <div><h2 class="text-lg font-bold text-white">Agent-wise License Sold Dashboard</h2><p class="text-xs text-slate-400">Agent view is read-only. Only Admin can make administrative changes.</p></div>
+            <span id="licenseDashboardMode" class="text-xs text-cyan-300 font-mono"></span>
+          </div>
+          <div id="licenseDashboardTable" class="overflow-x-auto"></div>
+        </div>
+      </section>
+
+      <!-- SCRATCH CODE REPORTS -->
+      <section id="tabContentReports" class="hidden space-y-5">
+        <div class="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+          <div class="flex items-center justify-between gap-3 flex-wrap">
+            <div><h2 class="text-lg font-bold text-white">Scratch Code Generation Reports</h2><p class="text-xs text-slate-400">Hourly, quarterly, monthly and yearly summaries with downloadable detail.</p></div>
+            <button type="button" onclick="downloadCodeReport()" class="px-4 py-2 rounded-lg bg-cyan-500 text-slate-950 text-xs font-bold">Download CSV</button>
+          </div>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3" id="codeReportStats"></div>
+          <div id="codeReportBreakdown" class="overflow-x-auto"></div>
+          <div class="flex flex-wrap gap-2 items-center">
+            <label class="text-xs text-slate-400">Report period</label>
+            <select id="codeReportPeriod" onchange="renderCodeReports()" class="px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm"><option value="hourly">Hourly (last 24 hours)</option><option value="quarterly">Quarterly (current year)</option><option value="monthly" selected>Monthly (current year)</option><option value="yearly">Yearly (all records)</option></select>
+          </div>
+          <div id="codeReportTable" class="overflow-x-auto"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastWrap" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+  <script>
+    const KEYS = {
+      PLANS: 'unpaid_scratch_plans_v1',
+      USERS: 'unpaid_scratch_users_v1',
+      QUOTES: 'unpaid_scratch_quotes_v1',
+      LEADS: 'unpaid_scratch_leads_v1',
+      CODES: 'unpaid_scratch_codes_v1',
+      NOTIFICATIONS: 'unpaid_scratch_notifications_v1',
+      SESSION: 'unpaid_scratch_session_v1'
+    };
+
+    const DEFAULT_PLANS = [
+      { id: 'p-silver', name: 'Vyapar Silver', category: 'Single Plan', price: 799, taxableValue: 677.12, gstRate: 18, planDiscountType: 'percent', planDiscountValue: 0, cycle: '1-Year', paymentLink: 'https://rzp.io/l/vyapar-silver-monthly', maxDiscountPct: 15, active: true },
+      { id: 'p-gold', name: 'Vyapar Gold Annual', category: 'Single Plan', price: 2999, taxableValue: 2541.53, gstRate: 18, planDiscountType: 'percent', planDiscountValue: 0, cycle: '1-Year', paymentLink: 'https://rzp.io/l/vyapar-gold-annual', maxDiscountPct: 20, active: true },
+      { id: 'p-enterprise', name: 'Vyapar Enterprise Suite', category: 'Combo', price: 5499, taxableValue: 4660.17, gstRate: 18, planDiscountType: 'percent', planDiscountValue: 0, cycle: '1-Year', paymentLink: 'https://rzp.io/l/vyapar-enterprise', maxDiscountPct: 25, active: true }
+    ];
+
+    const DEFAULT_USERS = [
+      { id: 'u-admin', name: 'System Admin', userId: 'admin', password: 'Admin@999', role: 'Admin', active: true },
+      { id: 'u-agent1', name: 'Aarav Sharma', userId: 'agent01', password: 'Agent@123', role: 'Agent', active: true },
+    ];
+
+    let state = {
+      plans: [],
+      users: [],
+      quotes: [], leads: [], codes: [], notifications: [], manualPaymentLink: '',
+      session: null,
+      selectedPlanId: null,
+      discountPercent: 0,
+      generatedScratch: null,
+      customMessage: false,
+      activeTab: 'quote'
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadStorage();
+      if (state.session) {
+        const verified = state.users.find(u => u.id === state.session.id && u.active);
+        if (verified) {
+          state.session = { id: verified.id, name: verified.name, userId: verified.userId, role: verified.role };
+          showWorkspace();
+          return;
+        }
+        state.session = null;
+        localStorage.removeItem(KEYS.SESSION);
+      }
+      showAuthGateway();
+    });
+
+    function loadStorage() {
+      try {
+        const p = JSON.parse(localStorage.getItem(KEYS.PLANS));
+        state.plans = Array.isArray(p) && p.length ? p : structuredClone(DEFAULT_PLANS);
+        state.plans = state.plans.map(plan => ({ ...plan, cycle: plan.cycle === '3-Year' ? '3-Year' : '1-Year' }));
+      } catch { state.plans = structuredClone(DEFAULT_PLANS); }
+
+      try {
+        const u = JSON.parse(localStorage.getItem(KEYS.USERS));
+        state.users = Array.isArray(u) && u.length && u.some(x => x.role === 'Admin')
+          ? u.filter(x => x && x.userId && ['Admin','Agent','Team Lead'].includes(x.role)).map(x => ({ ...x, role: x.role === 'Admin' ? 'Admin' : 'Agent' }))
+          : structuredClone(DEFAULT_USERS);
+      } catch { state.users = structuredClone(DEFAULT_USERS); }
+
+      try {
+        const q = JSON.parse(localStorage.getItem(KEYS.QUOTES));
+        state.quotes = Array.isArray(q) ? q : [];
+      } catch { state.quotes = []; }
+
+      try { state.leads = JSON.parse(localStorage.getItem(KEYS.LEADS)) || []; } catch { state.leads = []; }
+      try { state.codes = JSON.parse(localStorage.getItem(KEYS.CODES)) || []; } catch { state.codes = []; }
+      try { state.notifications = JSON.parse(localStorage.getItem(KEYS.NOTIFICATIONS)) || []; } catch { state.notifications = []; }
+
+      try {
+        state.session = JSON.parse(localStorage.getItem(KEYS.SESSION));
+      } catch { state.session = null; }
+
+      saveStorage();
+      const firstActive = state.plans.find(x => x.active) || state.plans[0];
+      state.selectedPlanId = firstActive ? firstActive.id : null;
+    }
+
+    function saveStorage() {
+      localStorage.setItem(KEYS.PLANS, JSON.stringify(state.plans));
+      localStorage.setItem(KEYS.USERS, JSON.stringify(state.users));
+      localStorage.setItem(KEYS.QUOTES, JSON.stringify(state.quotes));
+      localStorage.setItem(KEYS.LEADS, JSON.stringify(state.leads));
+      localStorage.setItem(KEYS.CODES, JSON.stringify(state.codes));
+      localStorage.setItem(KEYS.NOTIFICATIONS, JSON.stringify(state.notifications));
+    }
+
+    /* ==================== AUTH ==================== */
+    function showAuthGateway() {
+      document.getElementById('authGateway').classList.remove('hidden');
+      document.getElementById('appWorkspace').classList.add('hidden');
+    }
+
+    function showWorkspace() {
+      document.getElementById('authGateway').classList.add('hidden');
+      document.getElementById('appWorkspace').classList.remove('hidden');
+
+      const role = state.session.role;
+      const isAdmin = role === 'Admin';
+
+      document.getElementById('signedInUserName').textContent = state.session.name;
+      document.getElementById('signedInUserId').textContent = `(${state.session.userId})`;
+
+      const badge = document.getElementById('headerRoleBadge');
+      if (isAdmin) {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-amber-500/15 text-amber-300 border border-amber-400/30';
+        badge.textContent = 'ADMIN';
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30';
+        badge.textContent = 'AGENT';
+      }
+
+
+      document.getElementById('navAdminPlans').classList.toggle('hidden', !isAdmin);
+      document.getElementById('navAdminUsers').classList.toggle('hidden', !isAdmin);
+
+      if (isAdmin) { state.discountPercent = 0; }
+
+      switchWorkspaceTab('quote');
+      renderCatalog();
+      renderQuotesHistory();
+      renderFollowups();
+      renderLicenseDashboard();
+      renderCodeReports();
+      if (isAdmin) {
+        renderAdminPlansTable();
+        renderCredentialsTable();
+      }
+      syncQuoteUI();
+    }
+
+    function switchAuthTab(tab) {
+      const isSignIn = tab === 'signin';
+      document.getElementById('signInForm').classList.toggle('hidden', !isSignIn);
+      document.getElementById('signUpForm').classList.toggle('hidden', isSignIn);
+      document.getElementById('tabSignIn').className = isSignIn
+        ? 'py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer bg-gradient-to-r from-cyan-500/20 to-indigo-500/25 text-white border border-cyan-400/40'
+        : 'py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer text-slate-400 hover:text-white border border-transparent';
+      document.getElementById('tabSignUp').className = !isSignIn
+        ? 'py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer bg-gradient-to-r from-emerald-500/20 to-cyan-500/25 text-white border border-emerald-400/40'
+        : 'py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer text-slate-400 hover:text-white border border-transparent';
+      hideAuthAlert();
+    }
+
+    function showAuthAlert(msg, kind = 'error') {
+      const el = document.getElementById('authAlert');
+      el.textContent = msg;
+      el.className = kind === 'success'
+        ? 'rounded-xl px-4 py-3 text-xs sm:text-sm font-medium border bg-emerald-950/70 border-emerald-500/40 text-emerald-200'
+        : 'rounded-xl px-4 py-3 text-xs sm:text-sm font-medium border bg-rose-950/70 border-rose-500/40 text-rose-200';
+      el.classList.remove('hidden');
+    }
+
+    function hideAuthAlert() {
+      document.getElementById('authAlert').classList.add('hidden');
+    }
+
+    function togglePasswordVisibility(inputId, btn) {
+      const inp = document.getElementById(inputId);
+      const isPass = inp.type === 'password';
+      inp.type = isPass ? 'text' : 'password';
+      btn.textContent = isPass ? 'HIDE' : 'SHOW';
+    }
+
+
+    function handleSignIn(e) {
+      e.preventDefault();
+      const userId = document.getElementById('loginUserId').value.trim().toLowerCase();
+      const password = document.getElementById('loginPassword').value;
+
+      const user = state.users.find(u => u.userId.toLowerCase() === userId && u.password === password);
+      if (!user) {
+        showAuthAlert('Invalid User ID or Password.');
+        return;
+      }
+      if (!user.active) {
+        showAuthAlert('This account has been disabled by Admin.');
+        return;
+      }
+
+      state.session = { id: user.id, name: user.name, userId: user.userId, role: user.role };
+      localStorage.setItem(KEYS.SESSION, JSON.stringify(state.session));
+      document.getElementById('signInForm').reset();
+      hideAuthAlert();
+      showWorkspace();
+      toast(`Signed in as ${user.name} (${user.role}).`, 'success');
+    }
+
+    function handleSignUp(e) {
+      e.preventDefault();
+      const name = document.getElementById('signupName').value.trim();
+      const role = 'Agent';
+      const userId = document.getElementById('signupUserId').value.trim().toLowerCase();
+      const password = document.getElementById('signupPassword').value;
+
+      if (role !== 'Agent') {
+        showAuthAlert('Only Agent self-registration is permitted.');
+        return;
+      }
+      if (state.users.some(u => u.userId.toLowerCase() === userId)) {
+        showAuthAlert('User ID already exists. Choose another.');
+        return;
+      }
+
+      const newUser = {
+        id: 'u-' + Date.now(),
+        name,
+        userId,
+        password,
+        role,
+        active: true
+      };
+      state.users.push(newUser);
+      saveStorage();
+
+      document.getElementById('signUpForm').reset();
+      document.getElementById('loginUserId').value = userId;
+      document.getElementById('loginPassword').value = '';
+      switchAuthTab('signin');
+      showAuthAlert(`Account created for ${name}. Please sign in with your new User ID and password.`, 'success');
+    }
+
+    function handleSignOut() {
+      state.session = null;
+      state.discountPercent = 0;
+      localStorage.removeItem(KEYS.SESSION);
+      showAuthGateway();
+      toast('Signed out.', 'info');
+    }
+
+    /* ==================== WORKSPACE TABS ==================== */
+    function switchWorkspaceTab(tab) {
+      const isAdmin = state.session && state.session.role === 'Admin';
+      if (['plans','users'].includes(tab) && !isAdmin) {
+        toast('Admin access required.', 'error');
+        return;
+      }
+      state.activeTab = tab;
+
+      document.getElementById('tabContentQuote').classList.toggle('hidden', tab !== 'quote');
+      document.getElementById('tabContentPlans').classList.toggle('hidden', tab !== 'plans');
+      document.getElementById('tabContentUsers').classList.toggle('hidden', tab !== 'users');
+      document.getElementById('tabContentFollowups').classList.toggle('hidden', tab !== 'followups');
+      document.getElementById('tabContentLicenses').classList.toggle('hidden', tab !== 'licenses');
+      document.getElementById('tabContentReports').classList.toggle('hidden', tab !== 'reports');
+
+      const map = {
+        quote: 'navQuoteDesk',
+        plans: 'navAdminPlans',
+        users: 'navAdminUsers', followups: 'navFollowups', licenses: 'navLicenseDashboard', reports: 'navCodeReports'
+      };
+      Object.entries(map).forEach(([k, id]) => {
+        const el = document.getElementById(id);
+        const restricted = ['plans','users'].includes(k) && !isAdmin;
+        el.className = (restricted ? 'hidden ' : '') + (k === tab
+          ? 'px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer bg-cyan-500/20 text-cyan-200 border border-cyan-400/30'
+          : 'px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-400 hover:text-white border border-transparent');
+      });
+    }
+
+    /* ==================== PLANS & DISCOUNTS ==================== */
+    function getEffectiveDiscountCap(plan) {
+      const baseCap = plan ? Number(plan.maxDiscountPct ?? 20) : 20;
+      if (!state.session) return 0;
+      return baseCap;
+    }
+
+    function renderCatalog() {
+      const search = (document.getElementById('catalogSearch')?.value || '').trim().toLowerCase();
+      const category = document.getElementById('catalogCategoryFilter')?.value || '';
+      const cycle = document.getElementById('catalogCycleFilter')?.value || '';
+      const activePlans = state.plans.filter(p => p.active && (!search || p.name.toLowerCase().includes(search)) && (!category || (p.category || 'Single Plan') === category) && (!cycle || p.cycle === cycle));
+      document.getElementById('catalogCountPill').textContent = `${activePlans.length} Matching Plans`;
+      const grid = document.getElementById('planCatalogGrid');
+
+      if (!activePlans.length) {
+        grid.innerHTML = '<div class="col-span-full text-center py-8 text-sm text-slate-400">No active plans available.</div>';
+        return;
+      }
+
+      if (!activePlans.some(p => p.id === state.selectedPlanId)) {
+        state.selectedPlanId = activePlans[0].id;
+      }
+
+      grid.innerHTML = activePlans.map(plan => {
+        const selected = plan.id === state.selectedPlanId;
+        const cap = getEffectiveDiscountCap(plan);
+        return `
+          <div onclick="selectPlan('${escAttr(plan.id)}')" class="rounded-2xl p-5 glass-card cursor-pointer transition ${selected ? 'neon-border-cyan bg-cyan-950/25' : 'hover:border-slate-600'}">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-indigo-500/20 text-indigo-200 border border-indigo-400/30">${esc(plan.cycle)}</span>
+              <span class="text-[11px] font-mono text-slate-400">${esc(plan.category || 'Single Plan')}</span>
+            </div>
+            <h3 class="text-base font-bold text-white">${esc(plan.name)}</h3>
+            <p class="text-2xl font-extrabold font-mono text-cyan-300 mt-1.5">${inr(plan.price)}</p>
+
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectPlan(id) {
+      state.selectedPlanId = id;
+      state.generatedScratch = null;
+      const plan = state.plans.find(p => p.id === id);
+      const cap = getEffectiveDiscountCap(plan);
+      if (state.discountPercent > cap) state.discountPercent = cap;
+      state.customMessage = false;
+      renderCatalog();
+      syncQuoteUI();
+    }
+
+    function applyDiscountPreset(pct) {
+      if (!state.session || !['Agent','Admin'].includes(state.session.role)) return;
+      handleDiscountChange(pct);
+    }
+
+    function handleDiscountChange(val) {
+      if (!state.session || !['Agent','Admin'].includes(state.session.role)) return;
+      const plan = state.plans.find(p => p.id === state.selectedPlanId);
+      const cap = getEffectiveDiscountCap(plan);
+      let num = parseFloat(val);
+      if (isNaN(num) || num < 0) num = 0;
+      if (num > cap) {
+        num = cap;
+        toast(`Discount capped at ${cap}% for your role & plan.`, 'info');
+      }
+      state.discountPercent = Math.round(num * 10) / 10;
+      state.generatedScratch = null;
+      state.customMessage = false;
+      syncQuoteUI();
+    }
+
+    function digitsOnly(v) { return String(v || '').replace(/\D/g, ''); }
+    function findRecentCustomerCode(phone) {
+      const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+      return state.codes.find(c => c.registeredNumber === phone && new Date(c.createdAt).getTime() > cutoff);
+    }
+    function generateScratchCode() {
+      if (!state.session || !['Agent','Admin'].includes(state.session.role)) return toast('Please sign in to generate a scratch code.', 'error');
+      const q = calcQuote();
+      const registered = digitsOnly(document.getElementById('customerRegisteredPhone').value);
+      const customer = document.getElementById('customerName').value.trim();
+      if (!registered || registered.length < 10) return toast('Enter a valid customer registered number first.', 'error');
+      if (!customer) return toast('Enter customer name first.', 'error');
+      const recent = findRecentCustomerCode(registered);
+      if (recent) {
+        const remaining = Math.max(1, Math.ceil((24*60*60*1000 - (Date.now() - new Date(recent.createdAt).getTime()))/3600000));
+        return toast(`A scratch code was already generated for this registered number in the last 24 hours. Try again after ${remaining} hour(s).`, 'error');
+      }
+      if (!q.plan) return toast('Please select a plan first.', 'error');
+      if (q.pct <= 0) return toast('Apply a discount before generating a scratch code.', 'error');
+      const stamp = Math.random().toString(36).slice(2, 7).toUpperCase();
+      const code = `vyapar-${stamp.toLowerCase()}`;
+      state.generatedScratch = { code, planId: q.plan.id, discountPercent: q.pct, agentId: state.session.id, createdAt: new Date().toISOString(), registeredNumber: registered };
+      state.codes.unshift({ ...state.generatedScratch, agentName: state.session.name, agentUserId: state.session.userId, customerName: customer, businessName: document.getElementById('businessName').value.trim(), licenseGenerated: false, paymentDone: false });
+      saveStorage(); syncQuoteUI(); renderCodeReports();
+      toast(`Scratch code ${code} generated.`, 'success');
+    }
+
+    function updatePlanPricingPreview() {
+      const taxable = Math.max(0, Number(document.getElementById('planPrice')?.value) || 0);
+      const gst = Math.max(0, Number(document.getElementById('planGstRate')?.value) || 0);
+      const type = document.getElementById('planDiscountType')?.value || 'percent';
+      const raw = Math.max(0, Number(document.getElementById('planDiscountValue')?.value) || 0);
+      const discount = Math.min(taxable, type === 'percent' ? taxable * Math.min(raw, 100) / 100 : raw);
+      const afterDiscount = taxable - discount;
+      const taxAmount = afterDiscount * gst / 100;
+      const total = afterDiscount + taxAmount;
+      const preview = document.getElementById('planPricingPreview');
+      if (preview) preview.innerHTML = `Taxable value: <b>${inr(taxable)}</b> &nbsp; | &nbsp; Discount: <b>${inr(discount)}</b> &nbsp; | &nbsp; GST (${gst}%): <b>${inr(taxAmount)}</b><div class="mt-2 text-sm text-cyan-300 font-bold">Final plan amount: ${inr(total)}</div>`;
+      return { taxableValue: taxable, gstRate: gst, planDiscountType: type, planDiscountValue: raw, planDiscountAmount: discount, gstAmount: taxAmount, price: Math.round(total * 100) / 100 };
+    }
+
+    function calcQuote() {
+      const plan = state.plans.find(p => p.id === state.selectedPlanId) || state.plans.find(p => p.active) || null;
+      const original = plan ? Number(plan.price) : 0;
+      const canDiscount = state.session && ['Agent','Admin'].includes(state.session.role);
+      const cap = getEffectiveDiscountCap(plan);
+      const pct = canDiscount ? Math.min(state.discountPercent, cap) : 0;
+      const discountAmt = Math.round((original * pct) / 100);
+      const finalPrice = Math.max(0, original - discountAmt);
+      return { plan, original, pct, discountAmt, finalPrice, cap, canDiscount };
+    }
+
+    function buildMessage(q) {
+      const customer = document.getElementById('customerName').value.trim() || 'Valued Customer';
+      const business = document.getElementById('businessName').value.trim();
+      const note = document.getElementById('quoteNotes').value.trim();
+      const rep = state.session ? `${state.session.name} (${state.session.role})` : 'Sales Team';
+
+      if (!q.plan) return `Hello ${customer}, please select an active plan.`;
+
+      const lines = [
+        `Namaste ${customer} 🙏`,
+        business ? `Business: *${business}*` : null,
+        `Registered Number: ${document.getElementById('customerRegisteredPhone').value.trim() || '—'}`,
+        ``,
+        `*Unpaid scratch — Vyapar Quote*`,
+        `━━━━━━━━━━━━━━━━━━━━`,
+        `📦 Plan: *${q.plan.name}* (${q.plan.cycle})`,
+        `💰 Original Price: ${inr(q.original)}`
+      ].filter(Boolean);
+
+      if (q.pct > 0) {
+        lines.push(`🎁 Discount (${q.pct}%): - ${inr(q.discountAmt)}`);
+        if (state.generatedScratch) lines.push(`🎟️ Scratch Code: ${state.generatedScratch.code}`);
+      }
+      lines.push(
+        `✅ Final Payable: *${inr(q.finalPrice)}*`,
+        `━━━━━━━━━━━━━━━━━━━━`,
+        `🔗 Payment Link: ${state.manualPaymentLink || 'Add payment link before sharing'}`
+      );
+      if (note) lines.push(`📝 Note: ${note}`);
+      lines.push(``, `Prepared by: *${rep}*`);
+      return lines.join('\n');
+    }
+
+    function syncQuoteUI() {
+      const q = calcQuote();
+      const isAdmin = state.session && state.session.role === 'Admin';
+
+      const roleTag = document.getElementById('discountRoleTag');
+      if (isAdmin) {
+        roleTag.className = 'px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-amber-500/20 text-amber-300';
+        roleTag.textContent = 'ADMIN ACCESS';
+      } else {
+        roleTag.className = 'px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-emerald-500/20 text-emerald-300';
+        roleTag.textContent = `${state.session.role.toUpperCase()} ACCESS`;
+      }
+
+      document.getElementById('adminDiscountLockBox').classList.toggle('hidden', !isAdmin);
+      document.getElementById('discountControlsArea').classList.remove('opacity-40','pointer-events-none');
+
+      document.getElementById('discountCapLabel').textContent = `Max Cap: ${q.cap}%`;
+      const slider = document.getElementById('discountSlider');
+      const input = document.getElementById('discountInput');
+      slider.max = q.cap;
+      input.max = q.cap;
+      slider.value = q.pct;
+      input.value = q.pct;
+
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        const p = parseFloat(btn.dataset.preset);
+        const active = p === q.pct;
+        btn.className = active
+          ? 'preset-btn px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer bg-cyan-400 text-slate-950 border-cyan-300'
+          : 'preset-btn px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500';
+      });
+
+      document.getElementById('summaryPlan').textContent = q.plan ? q.plan.name : '—';
+      document.getElementById('summaryOriginal').textContent = inr(q.original);
+      document.getElementById('summaryDiscountLabel').textContent = `Discount (${q.pct}%)`;
+      document.getElementById('summaryDiscountVal').textContent = `- ${inr(q.discountAmt)}`;
+      document.getElementById('summaryFinal').textContent = inr(q.finalPrice);
+      const scratchBox = document.getElementById('scratchCodeSummary');
+      const scratchStatus = document.getElementById('scratchCodeStatus');
+      const validScratch = state.generatedScratch && state.generatedScratch.planId === (q.plan && q.plan.id) && state.generatedScratch.discountPercent === q.pct && state.generatedScratch.agentId === state.session?.id;
+      if (scratchBox) {
+        scratchBox.classList.toggle('hidden', !validScratch);
+        scratchBox.textContent = validScratch ? `Authorized scratch code: ${state.generatedScratch.code}` : '';
+      }
+      if (scratchStatus) scratchStatus.textContent = validScratch ? `Generated: ${state.generatedScratch.code}` : (q.pct > 0 ? 'Scratch code required before saving or sending this discounted quote.' : 'Generate a code after setting the discount.');
+
+      document.getElementById('summaryCycle').textContent = q.plan ? q.plan.cycle : '';
+
+      const link = state.manualPaymentLink || ''; 
+      document.getElementById('mappedLinkInput').value = link;
+      document.getElementById('openMappedLink').href = link || '#';
+      document.getElementById('openMappedLink').classList.toggle('pointer-events-none', !link);
+      document.getElementById('openMappedLink').classList.toggle('opacity-40', !link);
+
+      const msgArea = document.getElementById('whatsappMessage');
+      if (!state.customMessage) {
+        msgArea.value = buildMessage(q);
+        document.getElementById('resyncMsgBtn').classList.add('hidden');
+      }
+
+      const phoneDigits = document.getElementById('customerPhone').value.replace(/\D/g, '');
+      const waPhone = phoneDigits.length === 10 ? '91' + phoneDigits : phoneDigits;
+      const encoded = encodeURIComponent(msgArea.value);
+      document.getElementById('whatsappSendLink').href = waPhone
+        ? `https://wa.me/${waPhone}?text=${encoded}`
+        : `https://wa.me/?text=${encoded}`;
+    }
+
+    function markCustomMessage() {
+      state.customMessage = true;
+      document.getElementById('resyncMsgBtn').classList.remove('hidden');
+      syncQuoteUI();
+    }
+
+    function resyncMessage() {
+      state.customMessage = false;
+      syncQuoteUI();
+      toast('Message re-synced with quote.', 'info');
+    }
+
+    function clearQuoteInputs() {
+      ['customerName', 'businessName', 'customerRegisteredPhone', 'customerPhone', 'quoteNotes'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      state.discountPercent = 0;
+      state.generatedScratch = null;
+      state.manualPaymentLink = '';
+      state.customMessage = false;
+      syncQuoteUI();
+    }
+
+    function handleManualPaymentLink(value) {
+      state.manualPaymentLink = String(value || '').trim();
+      syncQuoteUI();
+    }
+
+    function copyMappedLink() {
+      const val = document.getElementById('mappedLinkInput').value;
+      if (!val) return toast('No payment link mapped.', 'error');
+      copyText(val, 'Payment link copied.');
+    }
+
+    function copyWhatsAppMessage() {
+      const val = document.getElementById('whatsappMessage').value;
+      if (!val.trim()) return toast('Message is empty.', 'error');
+      copyText(val, 'WhatsApp message copied.');
+    }
+
+    function recordQuoteHistory(showNotify = false) {
+      const q = calcQuote();
+      if (!q.plan) return false;
+      const registered = digitsOnly(document.getElementById('customerRegisteredPhone').value);
+      const wa = digitsOnly(document.getElementById('customerPhone').value);
+      const customer = document.getElementById('customerName').value.trim();
+      if (!customer || registered.length < 10 || wa.length < 10) { toast('Enter customer name, registered number and WhatsApp number.', 'error'); return false; }
+      if (q.pct > 0 && (!state.generatedScratch || state.generatedScratch.planId !== q.plan.id || state.generatedScratch.discountPercent !== q.pct || state.generatedScratch.agentId !== state.session.id)) { toast('Generate a valid scratch code before saving or sending this discounted quote.', 'error'); return false; }
+      const code = state.generatedScratch?.code || '';
+      const paymentLink = state.manualPaymentLink || '';
+      if (!paymentLink || !/^https?:\/\//i.test(paymentLink)) { toast('Enter a valid payment link created by the backend team.', 'error'); return false; }
+      const lead = {
+        id: 'lead-' + Date.now() + '-' + Math.random().toString(36).slice(2,5),
+        at: new Date().toISOString(), agentId: state.session.id, agentName: state.session.name, agentUserId: state.session.userId,
+        customer, business: document.getElementById('businessName').value.trim(), registeredNumber: registered,
+        whatsappNumber: wa, planName: q.plan.name, cycle: q.plan.cycle, discountPct: q.pct, scratchCode: code,
+        finalPrice: q.finalPrice, paymentLink, dealNote: document.getElementById('quoteNotes').value.trim(),
+        followupStatus: 'Follow-up pending', licensePurchased: false, paymentDone: false, licenseGenerated: false, lastFollowupAt: null
+      };
+      state.leads.unshift(lead);
+      if (code) {
+        const codeRow = state.codes.find(c => c.code === code);
+        if (codeRow) { codeRow.customerName = customer; codeRow.registeredNumber = registered; codeRow.businessName = lead.business; codeRow.leadId = lead.id; }
+      }
+      state.quotes.unshift({ id: lead.id, at: new Date().toLocaleString('en-IN'), by: `${state.session.name} (${state.session.role})`, customer, planName: q.plan.name, discountPct: q.pct, scratchCode: code, finalPrice: q.finalPrice });
+      state.quotes = state.quotes.slice(0, 30);
+      saveStorage(); renderQuotesHistory(); renderFollowups(); renderLicenseDashboard(); renderCodeReports();
+      if (showNotify) toast('Quote saved and added to your follow-up leads.', 'success');
+      return true;
+    }
+
+
+
+    function saveQuoteBeforeWhatsApp() {
+      const saved = recordQuoteHistory(false);
+      if (saved) clearQuoteInputs();
+      return saved;
+    }
+
+    function saveQuoteAndReset() {
+      const saved = recordQuoteHistory(true);
+      if (saved) {
+        clearQuoteInputs();
+        toast('Quote saved. The builder is ready for the next customer.', 'success');
+      }
+    }
+
+    function renderQuotesHistory() {
+      document.getElementById('quotesCountBadge').textContent = `${state.quotes.length} quotes`;
+      const wrap = document.getElementById('quotesHistoryList');
+      if (!state.quotes.length) {
+        wrap.innerHTML = '<p class="text-xs text-slate-500">No quotes recorded yet.</p>';
+        return;
+      }
+      wrap.innerHTML = state.quotes.map(item => `
+        <div class="rounded-xl bg-slate-950/70 border border-slate-800 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div>
+            <span class="font-bold text-white">${esc(item.customer)}</span>
+            <span class="text-slate-400">• ${esc(item.planName)}</span>
+            <span class="text-emerald-400 font-mono ml-1">(${item.discountPct}% off)</span>
+            ${item.scratchCode ? `<span class="text-cyan-300 font-mono ml-2">Code: ${esc(item.scratchCode)}</span>` : ''}
+          </div>
+          <div class="flex items-center gap-3 font-mono">
+            <span class="text-cyan-300 font-bold">${inr(item.finalPrice)}</span>
+            <span class="text-slate-500">${esc(item.by)}</span>
+            <span class="text-slate-600">${esc(item.at)}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+
+    /* ==================== LEADS, LICENSE DASHBOARD & REPORTS ==================== */
+    function visibleLeads() {
+      return state.session?.role === 'Admin' ? state.leads : state.leads.filter(l => l.agentId === state.session?.id);
+    }
+    function renderFollowups() {
+      const leads = visibleLeads();
+      const summary = document.getElementById('followupSummary'); if (!summary) return;
+      summary.textContent = `${leads.length} leads · ${leads.filter(l=>l.licensePurchased).length} purchased`;
+      const notices = document.getElementById('agentNotifications');
+      notices.innerHTML = '';
+      if (state.session?.role === 'Agent') {
+        const now = Date.now();
+        const fresh = state.notifications.filter(n => n.agentId === state.session.id && !n.seenAt && now - new Date(n.at).getTime() >= 0 && now - new Date(n.at).getTime() <= 20000);
+        fresh.forEach(n => { n.seenAt = new Date().toISOString(); toast(`Follow-up reminder: ${n.message}`, 'info', 20000); });
+        state.notifications = state.notifications.filter(n => now - new Date(n.at).getTime() <= 20000);
+        saveStorage();
+      }
+      document.getElementById('followupTable').innerHTML = leads.length ? `<table class="w-full text-xs text-left min-w-[900px]"><thead class="text-slate-400 border-b border-slate-700"><tr><th class="p-2">Customer</th><th class="p-2">Registered No.</th><th class="p-2">Plan / Quote</th><th class="p-2">Agent</th><th class="p-2">Created</th><th class="p-2">Follow-up</th><th class="p-2">License Status</th><th class="p-2">Action</th></tr></thead><tbody>${leads.map(l=>`<tr class="border-b border-slate-800"><td class="p-2 font-semibold">${esc(l.customer)}<div class="text-slate-500">${esc(l.business)}</div></td><td class="p-2 font-mono">${esc(l.registeredNumber)}</td><td class="p-2">${esc(l.planName)}<div class="text-cyan-300">${inr(l.finalPrice)}</div><div class="text-slate-500">Code: ${esc(l.scratchCode||'—')}</div></td><td class="p-2">${esc(l.agentName)}</td><td class="p-2">${new Date(l.at).toLocaleString('en-IN')}</td><td class="p-2">${esc(l.followupStatus)}</td><td class="p-2">${l.licensePurchased?'Purchased':'Pending'}<div class="text-slate-400">${l.licenseGenerated?'License generated':'Not generated'}</div></td><td class="p-2 whitespace-nowrap">${state.session.role==='Admin'?`<button onclick="sendLeadReminder('${escAttr(l.id)}')" class="px-2 py-1 rounded bg-amber-500/20 text-amber-200 mr-1">Remind agent</button>`:''}<button onclick="setLeadFlag('${escAttr(l.id)}','licenseGenerated')" class="px-2 py-1 rounded bg-cyan-500/20 text-cyan-200 mr-1">${l.licenseGenerated?'License done':'License generated'}</button><button onclick="markLeadPurchased('${escAttr(l.id)}')" class="px-2 py-1 rounded bg-emerald-500/20 text-emerald-200">${l.licensePurchased?'Purchased':'Mark purchased'}</button></td></tr>`).join('')}</tbody></table>` : '<p class="text-xs text-slate-500 py-4">No follow-up leads yet. Save or send a quote to create a lead.</p>';
+    }
+    function setLeadFlag(id, flag) {
+      const lead=state.leads.find(l=>l.id===id);
+      if(!lead || !['licenseGenerated','paymentDone'].includes(flag) || (state.session.role!=='Admin' && lead.agentId!==state.session.id)) return toast('You can update only your own leads.', 'error');
+      lead[flag]=true;
+      const code=state.codes.find(c=>c.code===lead.scratchCode); if(code) code[flag]=true;
+      if(lead.paymentDone && lead.licenseGenerated){lead.licensePurchased=true;lead.followupStatus='License purchased';}
+      saveStorage(); renderFollowups(); renderLicenseDashboard(); renderCodeReports();
+      toast(flag==='paymentDone'?'Payment marked as done.':'License marked as generated.','success');
+    }
+    function markLeadPurchased(id) {
+      const lead=state.leads.find(l=>l.id===id);
+      if(!lead || (state.session.role!=='Admin' && lead.agentId!==state.session.id)) return toast('You can update only your own leads.', 'error');
+      lead.licensePurchased=true; lead.paymentDone=true; lead.licenseGenerated=true; lead.followupStatus='License purchased'; lead.purchasedAt=new Date().toISOString();
+      const code=state.codes.find(c=>c.code===lead.scratchCode); if(code){code.paymentDone=true;code.licenseGenerated=true;}
+      saveStorage(); renderFollowups(); renderLicenseDashboard(); renderCodeReports(); toast('Lead marked as license purchased.', 'success');
+    }
+    function sendLeadReminder(id) {
+      if(state.session?.role!=='Admin') return toast('Admin access required.', 'error');
+      const lead=state.leads.find(l=>l.id===id); if(!lead) return;
+      state.notifications.unshift({id:'n-'+Date.now(),agentId:lead.agentId,message:`Please follow up with ${lead.customer} (${lead.registeredNumber}) for ${lead.planName}.`,at:new Date().toISOString(),leadId:id});
+      saveStorage(); toast(`Follow-up reminder sent to ${lead.agentName}.`, 'success');
+    }
+    function renderLicenseDashboard() {
+      const el=document.getElementById('licenseDashboardTable'); if(!el) return;
+      document.getElementById('licenseDashboardMode').textContent=state.session?.role==='Admin'?'ADMIN · MANAGEMENT VIEW':'AGENT · READ ONLY';
+      const groups={}; state.leads.forEach(l=>{const k=l.agentName||'Unknown';groups[k]??={quotes:0,sold:0,pending:0,revenue:0};groups[k].quotes++; if(l.licensePurchased)groups[k].sold++;else groups[k].pending++; if(l.licensePurchased)groups[k].revenue+=Number(l.finalPrice)||0;});
+      el.innerHTML=Object.keys(groups).length?`<table class="w-full text-xs text-left"><thead class="text-slate-400 border-b border-slate-700"><tr><th class="p-3">Agent</th><th class="p-3">Quotes</th><th class="p-3">Licenses Sold</th><th class="p-3">Pending</th><th class="p-3">License Revenue</th></tr></thead><tbody>${Object.entries(groups).map(([name,g])=>`<tr class="border-b border-slate-800"><td class="p-3 font-semibold">${esc(name)}</td><td class="p-3">${g.quotes}</td><td class="p-3 text-emerald-300">${g.sold}</td><td class="p-3">${g.pending}</td><td class="p-3 text-cyan-300">${inr(g.revenue)}</td></tr>`).join('')}</tbody></table>`:'<p class="text-xs text-slate-500 py-4">No license sales recorded yet.</p>';
+    }
+    function codeReportRows() {
+      const all=state.session?.role==='Admin'?state.codes:state.codes.filter(c=>c.agentId===state.session?.id);
+      const period=document.getElementById('codeReportPeriod')?.value||'monthly'; const now=new Date();
+      return all.filter(c=>{const d=new Date(c.createdAt); if(period==='hourly')return now-d<=24*3600000; if(period==='yearly')return true; if(period==='quarterly')return d.getFullYear()===now.getFullYear()&&Math.floor(d.getMonth()/3)===Math.floor(now.getMonth()/3); return d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth();});
+    }
+    function renderCodeReports() {
+      const rows=codeReportRows(); const stats=document.getElementById('codeReportStats'); if(!stats)return;
+      const cards=[['Codes generated',rows.length],['License generated',rows.filter(c=>c.licenseGenerated).length],['Payment done',rows.filter(c=>c.paymentDone).length],['Pending',rows.filter(c=>!c.paymentDone).length]];
+      stats.innerHTML=cards.map(([k,v])=>`<div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3"><div class="text-xs text-slate-400">${k}</div><div class="text-xl font-bold text-cyan-300">${v}</div></div>`).join('');
+      const buckets={};
+      rows.forEach(c=>{const d=new Date(c.createdAt); let key;
+        if(document.getElementById('codeReportPeriod').value==='hourly') key=d.toLocaleDateString('en-IN')+' '+d.getHours().toString().padStart(2,'0')+':00';
+        else if(document.getElementById('codeReportPeriod').value==='monthly') key=d.toLocaleDateString('en-IN',{day:'2-digit',month:'short'});
+        else if(document.getElementById('codeReportPeriod').value==='quarterly') key=d.toLocaleDateString('en-IN',{month:'long'});
+        else key=String(d.getFullYear());
+        buckets[key]=(buckets[key]||0)+1;
+      });
+      document.getElementById('codeReportBreakdown').innerHTML=Object.keys(buckets).length?`<div class="text-xs font-semibold text-slate-300 mb-2">Generation breakdown</div><div class="flex flex-wrap gap-2">${Object.entries(buckets).sort((a,b)=>a[0].localeCompare(b[0])).map(([k,v])=>`<div class="rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-xs"><span class="text-slate-400">${esc(k)}</span><span class="ml-2 font-bold text-cyan-300">${v}</span></div>`).join('')}</div>`:'';
+      document.getElementById('codeReportTable').innerHTML=rows.length?`<table class="w-full min-w-[850px] text-xs text-left"><thead class="text-slate-400 border-b border-slate-700"><tr><th class="p-2">Agent</th><th class="p-2">Customer</th><th class="p-2">Date</th><th class="p-2">Scratch Code</th><th class="p-2">License</th><th class="p-2">Payment</th></tr></thead><tbody>${rows.map(c=>`<tr class="border-b border-slate-800"><td class="p-2">${esc(c.agentName)}</td><td class="p-2">${esc(c.customerName)}<div class="text-slate-500">${esc(c.registeredNumber)}</div></td><td class="p-2">${new Date(c.createdAt).toLocaleString('en-IN')}</td><td class="p-2 font-mono text-cyan-300">${esc(c.code)}</td><td class="p-2">${c.licenseGenerated?'Generated':'Pending'}</td><td class="p-2">${c.paymentDone?'Paid':'Pending'}</td></tr>`).join('')}</tbody></table>`:'<p class="text-xs text-slate-500 py-4">No scratch codes in this period.</p>';
+    }
+    function downloadCodeReport() {
+      const rows=codeReportRows(); const cols=['Agent Name','Agent User ID','Customer Name','Registered Number','Date','Scratch Code','License Generated','Payment Done'];
+      const data=[cols,...rows.map(c=>[c.agentName,c.agentUserId,c.customerName,c.registeredNumber,c.createdAt,c.code,c.licenseGenerated?'Yes':'No',c.paymentDone?'Yes':'No'])];
+      const csv=data.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+      const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}); const url=URL.createObjectURL(blob); const a=document.createElement('a');a.href=url;a.download='scratch-code-report.csv';a.click();URL.revokeObjectURL(url);
+    }
+
+    /* ==================== ADMIN: PLANS ==================== */
+    function saveManualPlan(e) {
+      e.preventDefault();
+      if (!state.session || state.session.role !== 'Admin') return;
+
+      const editId = document.getElementById('editPlanId').value;
+      const name = document.getElementById('planName').value.trim();
+      const pricing = updatePlanPricingPreview();
+      const price = pricing.price;
+      const cycle = document.getElementById('planCycle').value;
+      const category = document.getElementById('planCategory').value;
+      const active = document.getElementById('planActive').checked;
+
+      if (editId) {
+        const idx = state.plans.findIndex(p => p.id === editId);
+        if (idx !== -1) {
+          state.plans[idx] = { ...state.plans[idx], name, ...pricing, cycle, category, active };
+          toast(`Updated plan "${name}".`, 'success');
+        }
+      } else {
+        const newPlan = { id: 'p-' + Date.now(), name, ...pricing, cycle, category, active };
+        state.plans.push(newPlan);
+        state.selectedPlanId = newPlan.id;
+        toast(`Added plan "${name}" for all users.`, 'success');
+      }
+
+      saveStorage();
+      cancelPlanEdit();
+      renderCatalog();
+      renderAdminPlansTable();
+      syncQuoteUI();
+    }
+
+    function editPlanRow(id) {
+      const p = state.plans.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('editPlanId').value = p.id;
+      document.getElementById('planName').value = p.name;
+      document.getElementById('planPrice').value = p.taxableValue ?? p.price;
+      document.getElementById('planGstRate').value = p.gstRate ?? 0;
+      document.getElementById('planDiscountType').value = p.planDiscountType ?? 'percent';
+      document.getElementById('planDiscountValue').value = p.planDiscountValue ?? 0;
+      updatePlanPricingPreview();
+      document.getElementById('planCycle').value = p.cycle;
+      document.getElementById('planCategory').value = p.category || 'Single Plan';
+      document.getElementById('planActive').checked = !!p.active;
+      document.getElementById('planFormTitle').textContent = `Edit Plan: ${p.name}`;
+      document.getElementById('cancelPlanEditBtn').classList.remove('hidden');
+    }
+
+    function cancelPlanEdit() {
+      document.getElementById('adminPlanForm').reset();
+      document.getElementById('editPlanId').value = '';
+      document.getElementById('planCategory').value = 'Single Plan';
+      document.getElementById('planGstRate').value = 18;
+      document.getElementById('planDiscountType').value = 'percent';
+      document.getElementById('planDiscountValue').value = 0;
+      updatePlanPricingPreview();
+      document.getElementById('planActive').checked = true;
+      document.getElementById('planFormTitle').textContent = 'Add Manual Plan (Shared Catalog)';
+      document.getElementById('cancelPlanEditBtn').classList.add('hidden');
+    }
+
+    function togglePlanActive(id) {
+      const p = state.plans.find(x => x.id === id);
+      if (!p) return;
+      p.active = !p.active;
+      saveStorage();
+      renderCatalog();
+      renderAdminPlansTable();
+      syncQuoteUI();
+    }
+
+    function deletePlanRow(id) {
+      state.plans = state.plans.filter(x => x.id !== id);
+      saveStorage();
+      renderCatalog();
+      renderAdminPlansTable();
+      syncQuoteUI();
+      toast('Plan removed.', 'info');
+    }
+
+    function resetDefaultPlans() {
+      state.plans = structuredClone(DEFAULT_PLANS);
+      state.selectedPlanId = state.plans[0].id;
+      saveStorage();
+      cancelPlanEdit();
+      renderCatalog();
+      renderAdminPlansTable();
+      syncQuoteUI();
+      toast('Default plans restored.', 'success');
+    }
+
+    function renderAdminPlansTable() {
+      const wrap = document.getElementById('adminPlansTable');
+      wrap.innerHTML = `
+        <table class="w-full text-left text-xs sm:text-sm">
+          <thead class="text-slate-400 border-b border-slate-800 font-mono text-xs">
+            <tr>
+              <th class="py-2.5 pr-3">Plan</th>
+              <th class="py-2.5 pr-3">Taxable</th>
+              <th class="py-2.5 pr-3">GST</th>
+              <th class="py-2.5 pr-3">Plan Discount</th>
+              <th class="py-2.5 pr-3">Final Amount</th>
+              <th class="py-2.5 pr-3">Agent Cap</th>
+              <th class="py-2.5 pr-3">Status</th>
+              <th class="py-2.5 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800/70">
+            ${state.plans.map(p => `
+              <tr>
+                <td class="py-3 pr-3 font-semibold text-white">${esc(p.name)} <span class="text-slate-400 font-normal">(${esc(p.cycle)})</span></td>
+                <td class="py-3 pr-3 font-mono">${inr(p.taxableValue ?? p.price)}</td>
+                <td class="py-3 pr-3">${Number(p.gstRate ?? 0)}%</td>
+                <td class="py-3 pr-3">${p.planDiscountType === 'amount' ? inr(p.planDiscountValue || 0) : `${Number(p.planDiscountValue || 0)}%`}</td>
+                <td class="py-3 pr-3 font-mono text-cyan-300">${inr(p.price)}</td>
+                <td class="py-3 pr-3 font-mono">${p.maxDiscountPct ?? 20}%</td>
+                <td class="py-3 pr-3">
+                  <button onclick="togglePlanActive('${escAttr(p.id)}')" class="px-2.5 py-0.5 rounded-full text-xs font-mono cursor-pointer ${p.active ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'}">
+                    ${p.active ? 'ACTIVE' : 'HIDDEN'}
+                  </button>
+                </td>
+                <td class="py-3 text-right space-x-2">
+                  <button onclick="editPlanRow('${escAttr(p.id)}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs cursor-pointer">Edit</button>
+                  <button onclick="deletePlanRow('${escAttr(p.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-950/70 hover:bg-rose-900 text-rose-200 text-xs cursor-pointer">Delete</button>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    /* ==================== ADMIN: CREDENTIALS ==================== */
+    function saveCredentialUser(e) {
+      e.preventDefault();
+      if (!state.session || state.session.role !== 'Admin') return;
+
+      const editId = document.getElementById('editUserId').value;
+      const name = document.getElementById('credName').value.trim();
+      const userId = document.getElementById('credUserId').value.trim().toLowerCase();
+      const password = document.getElementById('credPassword').value;
+      const role = document.getElementById('credRole').value;
+
+      if (!['Agent','Admin'].includes(role)) return;
+
+      const duplicate = state.users.find(u => u.userId.toLowerCase() === userId && u.id !== editId);
+      if (duplicate) {
+        toast('User ID already in use.', 'error');
+        return;
+      }
+
+      if (editId) {
+        const idx = state.users.findIndex(u => u.id === editId);
+        if (idx !== -1) {
+          state.users[idx] = { ...state.users[idx], name, userId, password, role };
+          toast(`Updated credential for ${userId}.`, 'success');
+        }
+      } else {
+        state.users.push({ id: 'u-' + Date.now(), name, userId, password, role, active: true });
+        toast(`Added ${role} account (${userId}).`, 'success');
+      }
+
+      saveStorage();
+      cancelUserEdit();
+      renderCredentialsTable();
+    }
+
+    function editUserRow(id) {
+      const u = state.users.find(x => x.id === id);
+      if (!u) return;
+      document.getElementById('editUserId').value = u.id;
+      document.getElementById('credName').value = u.name;
+      document.getElementById('credUserId').value = u.userId;
+      document.getElementById('credPassword').value = u.password;
+      document.getElementById('credRole').value = u.role;
+      document.getElementById('cancelUserEditBtn').classList.remove('hidden');
+    }
+
+    function cancelUserEdit() {
+      document.getElementById('adminUserForm').reset();
+      document.getElementById('editUserId').value = '';
+      document.getElementById('cancelUserEditBtn').classList.add('hidden');
+    }
+
+    function toggleUserActive(id) {
+      const u = state.users.find(x => x.id === id);
+      if (!u) return;
+      if (u.role === 'Admin' && u.active && state.users.filter(x => x.role === 'Admin' && x.active).length === 1) return toast('At least one active Admin account is required.', 'error');
+      u.active = !u.active;
+      saveStorage();
+      renderCredentialsTable();
+      toast(`${u.userId} is now ${u.active ? 'active' : 'disabled'}.`, 'info');
+    }
+
+    function renderCredentialsTable() {
+      const rows = state.users;
+      document.getElementById('credentialsTableWrap').innerHTML = `
+        <table class="w-full text-left text-xs sm:text-sm">
+          <thead class="text-slate-400 border-b border-slate-800 font-mono text-xs">
+            <tr>
+              <th class="py-2.5 pr-3">Name</th>
+              <th class="py-2.5 pr-3">User ID</th>
+              <th class="py-2.5 pr-3">Password</th>
+              <th class="py-2.5 pr-3">Role</th>
+              <th class="py-2.5 pr-3">Status</th>
+              <th class="py-2.5 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800/70">
+            ${rows.map(u => `
+              <tr>
+                <td class="py-3 pr-3 font-semibold text-white">${esc(u.name)}</td>
+                <td class="py-3 pr-3 font-mono text-cyan-300">${esc(u.userId)}</td>
+                <td class="py-3 pr-3 font-mono text-slate-300">${esc(u.password)}</td>
+                <td class="py-3 pr-3">${esc(u.role)}</td>
+                <td class="py-3 pr-3">
+                  <button onclick="toggleUserActive('${escAttr(u.id)}')" class="px-2.5 py-0.5 rounded-full text-xs font-mono cursor-pointer ${u.active ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-950 text-rose-300'}">
+                    ${u.active ? 'ACTIVE' : 'DISABLED'}
+                  </button>
+                </td>
+                <td class="py-3 text-right">
+                  <button onclick="editUserRow('${escAttr(u.id)}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs cursor-pointer">Edit / Reset</button>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    /* ==================== HELPERS ==================== */
+    function copyText(text, msg) {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(() => toast(msg, 'success'), () => fallbackCopy(text, msg));
+      } else {
+        fallbackCopy(text, msg);
+      }
+    }
+
+    function fallbackCopy(text, msg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      toast(msg, 'success');
+    }
+
+    function toast(message, type = 'info', duration = 2800) {
+      const wrap = document.getElementById('toastWrap');
+      const div = document.createElement('div');
+      const cls = type === 'success'
+        ? 'bg-emerald-950/95 border-emerald-500/40 text-emerald-100'
+        : type === 'error'
+          ? 'bg-rose-950/95 border-rose-500/40 text-rose-100'
+          : 'bg-slate-900/95 border-cyan-500/35 text-slate-100';
+      div.className = `toast-anim pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs sm:text-sm font-medium ${cls}`;
+      div.textContent = message;
+      wrap.appendChild(div);
+      setTimeout(() => { div.style.opacity = '0'; setTimeout(() => div.remove(), 220); }, duration);
+    }
+
+    function inr(n) {
+      return '₹' + (Number(n) || 0).toLocaleString('en-IN');
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function escAttr(s) {
+      return String(s ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+  </script>
+
+</body>
+</html>
